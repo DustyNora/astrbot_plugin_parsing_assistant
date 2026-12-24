@@ -1,0 +1,32 @@
+astrbot_plugin_parsing_assistant — 内置字体资源声明
+===================================================
+
+一、内置字体（assets/fonts/）
+-----------------------------
+本目录随插件分发的全部字体均为 SIL Open Font License 1.1（OFL-1.1）开源可商用字体，
+为在卡片中显示常用汉字与符号而对原字体做了字符子集裁剪（保留 ASCII / 拉丁扩展 / 希腊 /
+西里尔 / 标点 / 数学符号 / 绘表符 / 几何与符号区 / 假名 / 全角 / GB2312 汉字及常用网络
+热字），未修改字形本身。为减小插件体积，随包分发的字体使用无损 WOFF2 容器封装（Pillow /
+FreeType 直接加载，渲染像素与 TTF 完全一致）；用户可在设置页一键安装对应的完整字符集 TTF
+到插件数据目录，完整包优先于内置子集生效。
+
+  * NotoSansSC[wght].ttf     思源黑体（Noto Sans SC），Google / Adobe，SIL OFL 1.1
+    来源：https://github.com/google/fonts/tree/main/ofl/notosanssc
+  * NotoSerifSC[wght].ttf    思源宋体（Noto Serif SC），Google / Adobe，SIL OFL 1.1
+    来源：https://github.com/google/fonts/tree/main/ofl/notoserifsc
+  * LXGWWenKai-Regular.ttf   霞鹜文楷（LXGW WenKai），落霞孤鹜，SIL OFL 1.1
+    来源：https://github.com/lxgw/LxgwWenKai
+  * ZCOOLKuaiLe-Regular.ttf  站酷快乐体（ZCOOL KuaiLe），站酷，SIL OFL 1.1
+    来源：https://github.com/google/fonts/tree/main/ofl/zcoolkuaile
+  * Inter[opsz,wght].ttf     Inter，Rasmus Andersson，SIL OFL 1.1
+    来源：https://github.com/google/fonts/tree/main/ofl/inter
+  * Poppins-Regular.ttf / Poppins-SemiBold.ttf  Poppins，Indian Type Foundry，SIL OFL 1.1
+    来源：https://github.com/google/fonts/tree/main/ofl/poppins
+  * Montserrat[wght].ttf     Montserrat，Julieta Ulanovsky 等，SIL OFL 1.1
+    来源：https://github.com/google/fonts/tree/main/ofl/montserrat
+  * JetBrainsMono[wght].ttf  JetBrains Mono，JetBrains，SIL OFL 1.1
+    来源：https://github.com/google/fonts/tree/main/ofl/jetbrainsmono
+
+OFL-1.1 摘要与要求：字体可免费使用、研究、修改与再分发（包括随商业软件分发），但不得
+单独出售字体文件本身；字体名称如被声明为 Reserved Font Name，衍生字体不得使用该名称；
+本声明与字体文件须随分发一同保留。完整许可证见各字体来源仓库中的 OFL.txt / LICENSE。

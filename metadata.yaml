@@ -1,0 +1,6 @@
+name: astrbot_plugin_parsing_assistant
+display_name: Astrbot Plugin Parsing Assistant
+desc: 多平台媒体链接解析助手。全部收录平台均支持本地解析：36 个内置原生解析器（含网页通用与网盘直链）覆盖抖音、小红书、快手、B站、微博、微信公众号、今日头条、X（Twitter）、TikTok、知乎、贴吧、豆瓣、V2EX、GitHub、CSDN 等，32 个本地网页解析平台（视频号/闲鱼/拼多多/西瓜视频/LOFTER 等，支持按平台配置 Cookie）与 YouTube/Instagram/Facebook 本地 yt-dlp + 分享页回退；支持去水印开关、网盘直链解析、单独开关各平台、信息卡片与十种卡片风格、可选开源字体包、统计、表情回应、多 Bot 仲裁与本地 WebUI。
+version: v0.1.0
+author: DustyNora
+license: AGPL-3.0

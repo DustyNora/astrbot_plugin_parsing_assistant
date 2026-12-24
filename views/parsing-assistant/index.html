@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Astrbot Plugin Parsing Assistant</title>
+  <link rel="stylesheet" href="assets/style.css?v=0.1.0" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到主要内容</a>
+
+  <div class="app-shell">
+    <aside class="sidebar glass" aria-label="主导航">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="2.5" width="11.5" height="18" rx="2" fill="#f6efe1"/>
+            <path d="M6 7.5h5.5M6 10.6h5.5M6 13.7h3.4" stroke="#2b241d" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M6 16.8h4.2" stroke="#c15a38" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="17" cy="17" r="5.1" fill="currentColor"/>
+            <path d="M15.4 18.6 18.6 15.4M16 15.4h2.6v2.6" stroke="#f6efe1" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <strong>解析助手</strong>
+          <span>Parsing Assistant</span>
+        </div>
+      </div>
+
+      <nav class="nav" role="tablist" aria-label="主导航" aria-orientation="vertical">
+        <button type="button" class="nav-item is-active" id="nav-dashboard" data-view="dashboard" role="tab" aria-selected="true" aria-controls="view-dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+          <span>总览</span>
+        </button>
+        <button type="button" class="nav-item" id="nav-parse" data-view="parse" role="tab" aria-selected="false" aria-controls="view-parse">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg>
+          <span>解析</span>
+        </button>
+        <button type="button" class="nav-item" id="nav-platforms" data-view="platforms" role="tab" aria-selected="false" aria-controls="view-platforms">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 4 5.7 4 9s-1.5 6.4-4 9c-2.5-2.6-4-5.7-4-9s1.5-6.4 4-9Z"/></svg>
+          <span>平台</span>
+        </button>
+        <button type="button" class="nav-item" id="nav-settings" data-view="settings" role="tab" aria-selected="false" aria-controls="view-settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.23.6.82 1.03 1.47 1.03H21a2 2 0 1 1 0 4h-.09c-.65 0-1.24.4-1.51.97Z"/></svg>
+          <span>设置</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="theme-row">
+          <span class="muted">外观</span>
+          <div class="segmented" role="group" aria-label="外观模式">
+            <button type="button" data-theme-btn="auto" aria-pressed="false">自动</button>
+            <button type="button" data-theme-btn="light" aria-pressed="false">浅色</button>
+            <button type="button" data-theme-btn="dark" aria-pressed="false">深色</button>
+          </div>
+        </div>
+        <div class="version-row muted" id="version-label">v0.1.0 · by DustyNora</div>
+      </div>
+    </aside>
+
+    <main class="main" id="main-content" tabindex="-1">
+      <header class="topbar">
+        <div class="topbar-copy">
+          <h1 id="page-title">总览</h1>
+          <p class="subtitle" id="page-subtitle">解析引擎与运行状态一览</p>
+        </div>
+        <div class="topbar-actions">
+          <div class="status-pill glass" id="status-pill" data-ok="unknown" role="status" aria-live="polite">
+            <span class="status-dot"></span>
+            <span id="status-pill-text">正在检查…</span>
+          </div>
+          <button type="button" class="icon-btn glass" id="refresh-btn" title="刷新数据" aria-label="刷新数据">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- ============ Dashboard ============ -->
+      <section class="view is-active" id="view-dashboard" role="tabpanel" aria-labelledby="nav-dashboard">
+        <div class="hero glass">
+          <div class="hero-copy">
+            <h2>把分享链接，<br />变成一张<em>干净的作品卡片</em>。</h2>
+            <p>全部平台本地解析，支持信息卡片、字幕节选、缓存与多 Bot 协同；解析服务仅作可选补充。</p>
+            <div class="hero-actions">
+              <button type="button" class="btn primary" data-goto="parse">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+                开始解析
+              </button>
+              <button type="button" class="btn ghost" data-goto="platforms">查看支持平台</button>
+            </div>
+          </div>
+          <div class="hero-sheet" aria-hidden="true">
+            <div class="sheet-bar"><span>输出卡片</span><span>PREVIEW / 01</span></div>
+            <div class="sheet-card">
+              <span class="sheet-tag">解析结果</span>
+              <strong>干净的作品卡片</strong>
+              <div class="sheet-media"><span></span><span></span><span></span></div>
+              <div class="sheet-foot"><span class="sheet-dot"></span><span>标题 · 作者 · 媒体</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-grid" id="stats-grid">
+          <article class="stat-card glass">
+            <span class="stat-label">运行状态</span>
+            <strong class="stat-value" id="stat-state">—</strong>
+            <span class="stat-hint" id="stat-state-hint">检查中</span>
+          </article>
+          <article class="stat-card glass">
+            <span class="stat-label">解析引擎</span>
+            <strong class="stat-value small" id="stat-engine">—</strong>
+            <span class="stat-hint" id="stat-engine-hint">内置 0 个解析器</span>
+          </article>
+          <article class="stat-card glass">
+            <span class="stat-label">解析总数</span>
+            <strong class="stat-value" id="stat-total">0</strong>
+            <span class="stat-hint" id="stat-total-hint">成功 0 · 失败 0</span>
+          </article>
+          <article class="stat-card glass">
+            <span class="stat-label">平均耗时</span>
+            <strong class="stat-value" id="stat-avg">0<small> ms</small></strong>
+            <span class="stat-hint" id="stat-avg-hint">最近 0 ms</span>
+          </article>
+          <article class="stat-card glass">
+            <span class="stat-label">缓存命中</span>
+            <strong class="stat-value" id="stat-cache">0</strong>
+            <span class="stat-hint" id="stat-cache-hint">TTL 0 秒</span>
+          </article>
+          <article class="stat-card glass">
+            <span class="stat-label">消息 / 媒体</span>
+            <strong class="stat-value" id="stat-sent">0<small> / 0</small></strong>
+            <span class="stat-hint">仅统计 AstrBot 运行时发送</span>
+          </article>
+        </div>
+
+        <section class="panel glass env-panel" id="env-panel">
+          <div class="panel-head">
+            <div>
+              <h3>环境检查</h3>
+              <p class="panel-desc">检查运行依赖；缺失项可直接在卡片内安装</p>
+            </div>
+            <div class="env-head-actions">
+              <span class="chip" id="env-summary-chip">检查中…</span>
+              <button class="btn ghost small" id="env-refresh" type="button">重新检测</button>
+            </div>
+          </div>
+          <div class="env-grid" id="env-grid">
+            <p class="empty">正在检查运行环境…</p>
+          </div>
+          <div class="env-issues" id="env-issues" hidden></div>
+          <div class="env-install-log" id="env-install-log" hidden>
+            <div class="env-install-log-head">
+              <span id="env-install-title">安装输出</span>
+              <button class="btn ghost small" id="env-log-close" type="button">收起</button>
+            </div>
+            <pre id="env-install-output"></pre>
+          </div>
+        </section>
+
+        <div class="two-col">
+          <section class="panel glass">
+            <div class="panel-head">
+              <h3>平台分布</h3>
+              <span class="chip" id="platform-total-chip">—</span>
+            </div>
+            <div class="bars" id="platform-bars"><p class="empty">暂无解析记录，去「解析」页试试吧。</p></div>
+          </section>
+          <section class="panel glass">
+            <div class="panel-head">
+              <h3>引擎分布</h3>
+              <span class="chip" id="engine-mode-chip">—</span>
+            </div>
+            <div class="bars" id="engine-bars"><p class="empty">暂无引擎统计。</p></div>
+          </section>
+        </div>
+
+        <section class="panel glass">
+          <div class="panel-head">
+            <h3>内置解析器</h3>
+            <span class="chip" id="native-chip">—</span>
+          </div>
+          <div class="platform-chips" id="native-platforms"></div>
+        </section>
+      </section>
+
+      <!-- ============ Parse ============ -->
+      <section class="view" id="view-parse" role="tabpanel" aria-labelledby="nav-parse">
+        <div class="panel glass parse-panel">
+          <div class="panel-head">
+            <div>
+              <h3>链接解析</h3>
+              <p class="panel-desc">粘贴已收录平台的分享链接或整段分享文案，自动提取标题、作者、封面与媒体。</p>
+            </div>
+            <span class="chip" id="parse-engine-chip">—</span>
+          </div>
+          <label class="field-label" for="parse-input">分享链接 / 分享文案</label>
+          <textarea id="parse-input" class="input textarea" rows="3" aria-describedby="parse-shortcut" placeholder="例如：https://v.douyin.com/xxxx/ 复制此链接，打开 App…" spellcheck="false"></textarea>
+          <div class="parse-actions">
+            <button type="button" class="btn primary" id="parse-submit">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 14-7-4 14-3-5-7-2Z"/></svg>
+              <span>立即解析</span>
+            </button>
+            <label class="switch">
+              <input type="checkbox" id="parse-download" />
+              <span class="switch-track"><span class="switch-knob"></span></span>
+              <span>下载媒体到本地</span>
+            </label>
+            <button type="button" class="btn ghost" id="parse-clear">清空</button>
+            <span class="parse-shortcut" id="parse-shortcut"><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Enter</kbd> 快速解析</span>
+          </div>
+          <div class="samples" id="parse-samples">
+            <span class="muted">示例：</span>
+            <button type="button" class="sample-chip" data-sample="https://www.bilibili.com/video/av170001">B站视频</button>
+            <button type="button" class="sample-chip" data-sample="https://x.com/jack/status/20">X 推文</button>
+            <button type="button" class="sample-chip" data-sample="https://live.bilibili.com/6">B站直播</button>
+          </div>
+        </div>
+
+        <div class="panel glass" id="parse-result-panel" aria-busy="false">
+          <div class="panel-head">
+            <h3>解析结果</h3>
+            <div class="result-actions" id="result-actions" hidden>
+              <button type="button" class="btn small ghost" id="copy-json-btn">复制 JSON</button>
+            </div>
+          </div>
+          <div id="parse-result" class="result-empty" aria-live="polite">
+            <div class="empty-visual" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+            <p class="empty">解析结果会显示在这里，包括标题、作者、封面、视频与图集信息。</p>
+          </div>
+          <span class="sr-only" id="parse-status" role="status" aria-live="polite"></span>
+        </div>
+      </section>
+
+      <!-- ============ Platforms ============ -->
+      <section class="view" id="view-platforms" role="tabpanel" aria-labelledby="nav-platforms">
+        <div class="panel glass">
+          <div class="panel-head">
+            <div>
+              <h3>平台支持</h3>
+              <p class="panel-desc">全部平台均优先使用本地解析；可按来源筛选，或搜索平台名称与域名。</p>
+            </div>
+            <span class="chip" id="platforms-count" role="status" aria-live="polite">—</span>
+          </div>
+          <div class="platform-toolbar">
+            <div class="segmented" role="group" aria-label="平台来源筛选" id="platform-filter">
+              <button type="button" data-platform-filter="all" class="is-active" aria-pressed="true">全部</button>
+              <button type="button" data-platform-filter="native" aria-pressed="false">内置原生</button>
+              <button type="button" data-platform-filter="local" aria-pressed="false">本地扩展</button>
+            </div>
+            <div class="search-box platform-search">
+              <input id="platform-search" class="input" type="search" placeholder="搜索平台或域名…" aria-label="搜索平台" spellcheck="false" autocomplete="off" />
+              <button type="button" class="search-clear" id="platform-search-clear" aria-label="清空平台搜索" title="清空搜索" hidden>×</button>
+            </div>
+          </div>
+          <div class="platform-grid" id="platform-grid"></div>
+        </div>
+        <div class="panel glass" id="platform-extra"></div>
+      </section>
+
+      <!-- ============ Settings ============ -->
+      <section class="view" id="view-settings" role="tabpanel" aria-labelledby="nav-settings">
+        <div class="panel glass settings-panel">
+          <div class="panel-head">
+            <div>
+              <h3>插件配置</h3>
+              <p class="panel-desc" id="settings-mode-hint">—</p>
+            </div>
+            <span class="chip" id="settings-editable-chip">—</span>
+          </div>
+          <div class="settings-sticky">
+            <div class="settings-commandbar">
+              <div class="settings-tabs" id="settings-tabs" role="tablist" aria-label="配置分区"></div>
+              <div class="settings-tools">
+                <div class="search-box settings-search">
+                  <input id="cfg-search" class="input" type="search" placeholder="搜索配置项…" aria-label="搜索配置项（名称 / 说明）" spellcheck="false" autocomplete="off" />
+                  <button type="button" class="search-clear" id="cfg-search-clear" aria-label="清空配置搜索" title="清空搜索" hidden>×</button>
+                </div>
+                <button type="button" class="btn ghost small" id="cfg-toggle-all" title="展开或收起当前分区的分组">展开全部</button>
+                <button type="button" class="btn ghost small" id="cfg-recommend" title="将多数选项恢复为推荐值">推荐配置</button>
+                <button type="button" class="btn ghost small" id="cfg-reload" title="重新读取磁盘上的配置">重新加载</button>
+                <button type="button" class="btn primary small" id="cfg-save" title="立即保存配置">保存配置</button>
+              </div>
+            </div>
+            <div class="settings-statusbar">
+              <span class="muted" id="cfg-save-hint">修改会自动保存并同步；分组默认只展开首个，点击标题展开其余。</span>
+              <span class="settings-status-right">
+                <span class="chip settings-dirty-chip" id="cfg-dirty-count" hidden>0 项已修改</span>
+              </span>
+            </div>
+          </div>
+          <div class="settings-groups" id="settings-groups">
+            <p class="empty">正在加载配置项…</p>
+          </div>
+          <div class="settings-empty" id="settings-empty" hidden>
+            <strong>没有找到匹配的配置项</strong>
+            <span class="muted">换个关键词试试，或清空搜索框查看全部设置。</span>
+          </div>
+        </div>
+
+        <div class="panel glass">
+          <div class="panel-head"><h3>关于</h3></div>
+          <div class="about-grid">
+            <div><span class="muted">插件名称</span><strong>Astrbot Plugin Parsing Assistant</strong></div>
+            <div><span class="muted">作者</span><strong>DustyNora</strong></div>
+            <div><span class="muted">版本</span><strong id="about-version">—</strong></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+  <script src="assets/app.js?v=0.1.0"></script>
+</body>
+</html>

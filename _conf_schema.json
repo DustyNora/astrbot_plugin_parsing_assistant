@@ -1,0 +1,761 @@
+{
+  "api": {
+    "description": "解析引擎与解析服务设置",
+    "type": "object",
+    "items": {
+      "parser_engine": {
+        "description": "解析引擎模式",
+        "hint": "所有已收录平台均提供本地解析实现：36 个内置原生解析器（含网盘直链）+ 32 个本地网页解析平台 + YouTube / Instagram / Facebook 本地 yt-dlp 与分享页回退，无需配置解析服务即可使用。解析服务仅作为可选补充/额外回退。",
+        "type": "string",
+        "options": [
+          "内置优先（失败回退解析服务）",
+          "仅内置解析",
+          "解析服务优先（失败回退内置）",
+          "仅解析服务 API"
+        ],
+        "default": "内置优先（失败回退解析服务）"
+      },
+      "base_url": {
+        "description": "解析服务地址（可选回退）",
+        "hint": "可选。所有已收录平台默认均可本地解析，无需填写；仅在选择 API 模式或需要把解析服务作为额外回退时配置。例如 http://127.0.0.1:8051 或 https://parser.example.com（无需填写 /api/v1/parse）。",
+        "type": "string",
+        "default": "http://127.0.0.1:8051"
+      },
+      "api_key": {
+        "description": "API Key",
+        "hint": "可选，本地解析无需填写。仅在调用解析服务时需要：填写解析服务后台分配的 API Key；若解析服务未启用鉴权，可留空。",
+        "type": "string",
+        "default": ""
+      },
+      "timeout": {
+        "description": "解析超时（秒）",
+        "hint": "单次解析请求（内置解析或解析服务）的最长等待时间。",
+        "type": "int",
+        "slider": {
+          "min": 5,
+          "max": 180,
+          "step": 5
+        },
+        "default": 30
+      },
+      "proxy": {
+        "description": "请求代理",
+        "hint": "内置解析（含 yt-dlp）与解析服务请求使用的代理，例如 http://127.0.0.1:7890。留空表示不使用代理。",
+        "type": "string",
+        "default": ""
+      },
+      "health_check": {
+        "description": "启动时健康检查",
+        "hint": "插件加载时检查解析引擎/解析服务是否可用，并在日志中提示。",
+        "type": "bool",
+        "default": true
+      },
+      "platform_cookies": {
+        "description": "平台 Cookie（可选）",
+        "hint": "按平台配置登录 Cookie，让内置解析器与本地网页解析直接访问需要登录/限制较多的平台（如 QQ音乐、视频号、闲鱼、拼多多、西瓜视频、得物、LOFTER、YouTube 等）。每行一条，格式：平台=完整Cookie；例如「抖音=ttwid=xxx; sessionid=yyy」。平台名使用平台支持列表中的名称，「默认=xxx」为未匹配平台的兜底 Cookie。Cookie 仅用于你本机的解析请求，请勿分享给他人。",
+        "type": "text",
+        "default": ""
+      },
+      "pan_enabled": {
+        "description": "网盘直链解析",
+        "hint": "开启后，内置引擎可对网盘分享链接（当前支持蓝奏云）直接解析出直链，无需任何解析服务。蓝奏云匿名免登录、支持提取密码与文件夹列表；直链限时有效。",
+        "type": "bool",
+        "default": true
+      },
+      "nitter_instances": {
+        "description": "Nitter 实例（X/Twitter 回退）",
+        "hint": "可选。FxTwitter 接口失败时，按顺序尝试这些 Nitter 实例解析推文（图片/视频/正文）。每行或逗号分隔填写实例地址，例如 https://nitter.net 。公共实例不稳定，建议使用自建实例或删除不可用项。",
+        "type": "text",
+        "default": ""
+      }
+    }
+  },
+  "rules": {
+    "collapsed": true,
+    "description": "触发规则",
+    "type": "object",
+    "items": {
+      "whitelist": {
+        "description": "解析白名单",
+        "hint": "填写会话 ID。白名单非空时，只有白名单内的会话会触发自动解析。留空表示不限制。",
+        "type": "list",
+        "default": [],
+        "_special": "umo"
+      },
+      "blacklist": {
+        "description": "解析黑名单",
+        "hint": "黑名单内的会话不会触发自动解析。可在会话中使用管理员命令「开启解析」和「关闭解析」快捷设置。",
+        "type": "list",
+        "default": [],
+        "_special": "umo"
+      },
+      "group_filter_mode": {
+        "description": "群过滤模式",
+        "hint": "按群号过滤自动解析，私聊始终放行。",
+        "type": "string",
+        "options": [
+          "关闭",
+          "黑名单",
+          "白名单"
+        ],
+        "default": "关闭"
+      },
+      "group_list": {
+        "description": "群过滤列表",
+        "hint": "配合群过滤模式使用：黑名单模式下列出的群不解析；白名单模式下仅列出的群解析。填写群号。",
+        "type": "list",
+        "default": []
+      },
+      "require_at_in_group": {
+        "description": "群聊需艾特机器人",
+        "hint": "开启后，群聊中只有 @机器人 或带唤醒词的消息才会触发自动解析。",
+        "type": "bool",
+        "default": false
+      },
+      "enable_reply_parse": {
+        "description": "引用解析",
+        "hint": "开启后，引用一条包含链接的消息并发送任意内容（或发送「解析」）也可触发解析。",
+        "type": "bool",
+        "default": true
+      },
+      "enable_json_card": {
+        "description": "解析分享卡片",
+        "hint": "开启后，自动从 QQ/微信等平台的 JSON 分享卡片中提取链接并解析（自动忽略卡片封面等图片资源链接，避免只解析出封面）。",
+        "type": "bool",
+        "default": true
+      },
+      "enable_card_title_search": {
+        "description": "卡片标题搜索兜底（B站）",
+        "hint": "当 QQ/官方机器人的分享卡片只有标题没有直链（常见于 B站 小程序卡片）时，按卡片标题在 B站搜索相似视频（标题相似度 ≥ 0.85）并解析。",
+        "type": "bool",
+        "default": true
+      },
+      "debounce_interval": {
+        "description": "防抖时长（秒）",
+        "hint": "同一会话内相同链接在此时长内只会解析一次。设为 0 表示不启用防抖。",
+        "type": "int",
+        "slider": {
+          "min": 0,
+          "max": 600,
+          "step": 5
+        },
+        "default": 10
+      },
+      "max_links_per_message": {
+        "description": "单条消息最多解析链接数",
+        "hint": "一条消息包含多个链接时，最多依次解析前 N 个。",
+        "type": "int",
+        "slider": {
+          "min": 1,
+          "max": 10,
+          "step": 1
+        },
+        "default": 3
+      },
+      "domain_filter_mode": {
+        "description": "链接域名过滤",
+        "hint": "「仅已收录平台域名」：只处理内置平台域名列表（含自定义域名）中的链接，避免对普通网页链接发起解析；「任意链接」：所有链接都识别并尝试本地解析，不支持的链接在自动模式下静默忽略。",
+        "type": "string",
+        "options": [
+          "仅已收录平台域名",
+          "任意链接"
+        ],
+        "default": "仅已收录平台域名"
+      },
+      "extra_domains": {
+        "description": "额外放行的域名",
+        "hint": "除内置平台域名外，还需要触发解析的域名列表，例如 example.com（可填写子域名）。",
+        "type": "list",
+        "default": []
+      },
+      "disabled_platforms": {
+        "description": "禁用解析的平台",
+        "hint": "勾选后，这些平台的链接在解析前即被跳过（不发起解析请求、不发送）。内置平台与网盘平台均在此开关。",
+        "type": "list",
+        "options": [
+          "抖音",
+          "小红书",
+          "快手",
+          "哔哩哔哩",
+          "微博",
+          "微信公众号",
+          "今日头条",
+          "X（Twitter）",
+          "TikTok",
+          "知乎",
+          "贴吧",
+          "豆瓣",
+          "V2EX",
+          "GitHub",
+          "CSDN",
+          "博客园",
+          "虎扑",
+          "NGA",
+          "TapTap",
+          "米游社",
+          "微视",
+          "AcFun",
+          "稀土掘金",
+          "网易云音乐",
+          "喜马拉雅",
+          "Gitee",
+          "GitLab",
+          "酷安",
+          "Steam",
+          "QQ音乐",
+          "酷狗音乐",
+          "番茄小说",
+          "雪球",
+          "Telegram",
+          "网页通用",
+          "蓝奏云",
+          "视频号",
+          "豆包",
+          "即梦AI",
+          "小云雀AI",
+          "可灵AI",
+          "海螺AI",
+          "夸克AI",
+          "通义千问",
+          "腾讯元宝",
+          "闲鱼",
+          "拼多多",
+          "Soul",
+          "汽水音乐",
+          "配音秀",
+          "松果时刻",
+          "腾讯频道",
+          "剪映",
+          "快影",
+          "皮皮搞笑",
+          "西瓜视频",
+          "绿洲",
+          "皮皮虾",
+          "全民K歌",
+          "新片场",
+          "好看视频",
+          "梨视频",
+          "虎牙",
+          "美拍",
+          "最右",
+          "红果短剧",
+          "红果漫剧",
+          "得物",
+          "网易LOFTER",
+          "星绘AI",
+          "央视",
+          "央视频",
+          "YouTube",
+          "Instagram",
+          "Facebook"
+        ],
+        "default": []
+      },
+      "remove_watermark": {
+        "description": "去水印",
+        "hint": "开启后，抖音/快手/小红书/微博/微视等短视频与图集优先返回无水印直链（如抖音 playwm→play、原画地址）。关闭后使用平台原始地址（可能含水印，个别平台无需 Cookie 时更稳定）。",
+        "type": "bool",
+        "default": true
+      },
+      "muted_skip": {
+        "description": "禁言时跳过解析",
+        "hint": "机器人在群内被禁言时跳过自动解析，避免无效触发（仅 aiocqhttp 可用）。",
+        "type": "bool",
+        "default": true
+      },
+      "enable_arbiter": {
+        "description": "多 Bot 仲裁",
+        "hint": "群内存在多个 AstrBot 机器人时，通过群表情占坑仲裁避免重复回复；仅 aiocqhttp 群聊生效，接口不支持时自动放行。",
+        "type": "bool",
+        "default": false
+      },
+      "reaction_emoji_enabled": {
+        "description": "解析成功后添加表情回应",
+        "hint": "解析并发送成功后，给原消息添加 OneBot 表情回应（需 aiocqhttp 适配器）。",
+        "type": "bool",
+        "default": false
+      },
+      "reaction_emoji_list": {
+        "description": "表情回应 ID 列表",
+        "hint": "OneBot v11 表情 ID，例如 76 表示赞、124 表示 OK；可填写多个。",
+        "type": "list",
+        "default": []
+      },
+      "reaction_emoji_strategy": {
+        "description": "表情回应策略",
+        "hint": "随机一个：每次从列表中随机选一个；依次全部：按顺序添加列表中的全部表情。",
+        "type": "string",
+        "options": [
+          "随机一个",
+          "依次全部"
+        ],
+        "default": "随机一个"
+      },
+      "result_cache_ttl": {
+        "description": "解析结果缓存时长（秒）",
+        "hint": "自动解析时对相同链接复用解析结果，减少重复请求；手动「解析」命令始终重新解析。设为 0 表示关闭缓存。",
+        "type": "int",
+        "slider": {
+          "min": 0,
+          "max": 3600,
+          "step": 30
+        },
+        "default": 0
+      }
+    }
+  },
+  "subscribe": {
+    "collapsed": true,
+    "description": "订阅推送",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用订阅推送",
+        "hint": "开启后，会话中通过「订阅up <UID 或空间链接>」添加的 B站 UP 主会由后台定时轮询：有新动态或开播/下播时自动推送到订阅时的会话。关闭后保留订阅列表但暂停轮询与推送。",
+        "type": "bool",
+        "default": true
+      },
+      "interval": {
+        "description": "轮询间隔（分钟）",
+        "hint": "多久检查一次已订阅的 UP 主（动态与直播状态）。间隔越短越及时，但请求越频繁，建议 5–15 分钟。",
+        "type": "int",
+        "slider": {
+          "min": 1,
+          "max": 120,
+          "step": 1
+        },
+        "default": 5
+      },
+      "request_delay": {
+        "description": "每个 UP 之间的请求间隔（秒）",
+        "hint": "轮询时逐个查询已订阅 UP，两个 UP 之间等待的秒数，用于降低 B站接口风控概率。",
+        "type": "int",
+        "slider": {
+          "min": 0,
+          "max": 10,
+          "step": 1
+        },
+        "default": 1
+      },
+      "max_push_per_up": {
+        "description": "单次每 UP 最多推送条数",
+        "hint": "某个 UP 一次轮询返回多条新动态时，最多推送最新的几条（按时间先后发送），避免批量补推刷屏。",
+        "type": "int",
+        "slider": {
+          "min": 1,
+          "max": 20,
+          "step": 1
+        },
+        "default": 3
+      },
+      "push_live": {
+        "description": "直播开播/下播提醒",
+        "hint": "订阅的 UP 开播或下播时推送提醒（含直播标题、分区、封面与直播间链接）；首次检查只记录状态，不补推历史。",
+        "type": "bool",
+        "default": true
+      },
+      "ignore_lottery": {
+        "description": "忽略疑似抽奖动态",
+        "hint": "开启后，新动态标题或正文命中下方抽奖关键词时不会推送。",
+        "type": "bool",
+        "default": true
+      },
+      "lottery_keywords": {
+        "description": "抽奖关键词",
+        "hint": "每行或逗号分隔一个关键词；动态标题或正文包含任一关键词即视为抽奖动态跳过。",
+        "type": "text",
+        "default": "抽奖"
+      }
+    }
+  },
+  "send": {
+    "collapsed": true,
+    "description": "发送设置",
+    "type": "object",
+    "items": {
+      "summary_enabled": {
+        "description": "发送文字摘要",
+        "hint": "在发送媒体前发送一条包含平台、作者、标题、文案与媒体统计的文字摘要。",
+        "type": "bool",
+        "default": true
+      },
+      "summary_mode": {
+        "description": "摘要模式",
+        "hint": "文字+卡片（默认）：文字摘要与信息卡片一起发送；渲染卡片：仅用 Pillow 生成圆角信息卡片（封面/头像/标签/热评）；文字摘要：仅发送格式化文字。卡片不可用时自动回退文字摘要。",
+        "type": "string",
+        "options": [
+          "文字摘要",
+          "渲染卡片",
+          "文字+卡片"
+        ],
+        "default": "文字+卡片"
+      },
+      "card_theme": {
+        "description": "信息卡片主题",
+        "hint": "自动：19:00-08:00 使用深色，其余时间浅色；也可固定浅色或深色。对毛玻璃、社交卡片、极简杂志、便当盒、电影票根等风格生效。",
+        "type": "string",
+        "options": [
+          "自动",
+          "浅色",
+          "深色"
+        ],
+        "default": "自动"
+      },
+      "card_style": {
+        "description": "发送消息卡片风格",
+        "hint": "控制摘要模式为「渲染卡片 / 文字+卡片」时随消息发送的信息卡片外观。切换后即时生效，下方预览图可直接点选。毛玻璃：柔光磨砂玻璃面板（默认，跟随浅/深色主题）；社交卡片：白底信息流 + 头像关注栏 + 互动图标行 + 回复；暗夜霓虹：切角 HUD + 霓虹双描边 + 网格扫描线；渐变海报：整卡高饱和渐变 + 巨大几何色块 + 白色大标题；终端窗口：标题栏 + 命令提示行 + 等宽语法高亮 + EOF；极简杂志：暖纸双线边框 + 大号衬线刊头 + 引文式热评 + 页码；便当盒：品牌色实心平台块 + 着色文章块 + 双列粉/蓝评论磁贴；极光：增强青绿紫粉极光天空 + 星点 + 悬浮磨砂玻璃面板；电影票根：ADMIT ONE 顶条 + 红色精选票章 + 齿孔撕口 + 大条码票根；黑胶唱片：露出的黑胶唱盘 + 方形唱封 + 标签胶囊 + 艺人行 + TRACKLIST 轨道式热评 + 33⅓ RPM 页脚。",
+        "type": "string",
+        "options": [
+          "毛玻璃",
+          "社交卡片",
+          "暗夜霓虹",
+          "渐变海报",
+          "终端窗口",
+          "极简杂志",
+          "便当盒",
+          "极光",
+          "电影票根",
+          "黑胶唱片"
+        ],
+        "default": "毛玻璃"
+      },
+      "card_platform_styles": {
+        "description": "平台专属卡片风格",
+        "hint": "为不同平台分别指定卡片风格，每行一个：平台=风格（例如 小红书=黑胶唱片）。未列出的平台继续使用上方默认风格；在 WebUI 中可直接下拉选择平台与风格，不需要手写。",
+        "type": "text",
+        "default": ""
+      },
+      "card_font_zh": {
+        "description": "卡片中文字体",
+        "hint": "卡片自带内置开源字体子集（SIL OFL 1.1 可商用，覆盖常用汉字与符号），开箱即用、不依赖系统字体；「跟随风格」会按当前卡片风格自动搭配（如社交卡片→思源宋体、渐变海报→霞鹜文楷）。如需补齐全量汉字，可在下方「一键安装中文字体」或「一键安装完整包」。",
+        "type": "string",
+        "options": [
+          "跟随风格",
+          "系统字体",
+          "思源黑体",
+          "思源宋体",
+          "霞鹜文楷",
+          "站酷快乐体"
+        ],
+        "default": "跟随风格"
+      },
+      "card_font_en": {
+        "description": "卡片英文字体",
+        "hint": "英文、数字与西文标点优先使用该字体，中文仍使用上方中文字体；「跟随风格」按风格搭配（Inter / Poppins / Montserrat / JetBrains Mono），内置开源字体子集同样开箱即用；如需完整字符覆盖，可在下方「一键安装英文字体」。",
+        "type": "string",
+        "options": [
+          "跟随风格",
+          "系统字体",
+          "Inter",
+          "Poppins",
+          "Montserrat",
+          "JetBrains Mono"
+        ],
+        "default": "跟随风格"
+      },
+      "card_show_cover": {
+        "description": "信息卡片显示封面",
+        "hint": "在卡片顶部绘制作品封面图。",
+        "type": "bool",
+        "default": true
+      },
+      "card_show_avatar": {
+        "description": "信息卡片显示作者头像",
+        "hint": "在卡片标题栏显示圆形作者头像。",
+        "type": "bool",
+        "default": true
+      },
+      "custom_font_path": {
+        "description": "卡片自定义字体路径",
+        "hint": "可选，填写支持中文的字体文件绝对路径或相对插件目录的路径；留空时使用插件内置开源字体（思源黑体/宋体等）。",
+        "type": "string",
+        "default": ""
+      },
+      "summary_max_length": {
+        "description": "摘要最大长度（字符）",
+        "hint": "标题与文案在摘要中最多显示的字符数，超出部分省略。",
+        "type": "int",
+        "slider": {
+          "min": 30,
+          "max": 1000,
+          "step": 10
+        },
+        "default": 200
+      },
+      "subtitle_preview_lines": {
+        "description": "字幕节选行数",
+        "hint": "在文字摘要中额外展示的字幕条数（从解析服务返回的字幕中节选）；0 表示不展示。",
+        "type": "int",
+        "slider": {
+          "min": 0,
+          "max": 10,
+          "step": 1
+        },
+        "default": 3
+      },
+      "comment_count": {
+        "description": "热评展示条数",
+        "hint": "在摘要（文字摘要与信息卡片）中额外展示的热门评论条数；当前支持哔哩哔哩、小红书、微博（部分需要 Cookie）。0 表示不展示。",
+        "type": "int",
+        "slider": {
+          "min": 0,
+          "max": 10,
+          "step": 1
+        },
+        "default": 3
+      },
+      "max_video_height": {
+        "description": "视频清晰度上限",
+        "hint": "限制内置解析器选择的视频清晰度：自动（B站默认最高 720P 且优先 AVC 编码）/ 1080P / 720P / 480P / 360P。当前对哔哩哔哩生效；1080P 及以上可能需要配置 B站 Cookie。",
+        "type": "string",
+        "options": [
+          "自动",
+          "1080P",
+          "720P",
+          "480P",
+          "360P"
+        ],
+        "default": "自动"
+      },
+      "cover_mode": {
+        "description": "封面发送策略",
+        "hint": "自动：仅当没有视频、图片、音频时发送封面；始终：总是附带封面图；不发送：不发送封面。",
+        "type": "string",
+        "options": [
+          "自动",
+          "始终",
+          "不发送"
+        ],
+        "default": "自动"
+      },
+      "send_video": {
+        "description": "发送视频",
+        "type": "bool",
+        "default": true
+      },
+      "send_image": {
+        "description": "发送图片",
+        "type": "bool",
+        "default": true
+      },
+      "send_audio": {
+        "description": "发送音频",
+        "hint": "发送解析出的背景音乐/独立音频。部分平台（如 QQ 音乐、网易云音乐）会返回音频地址。",
+        "type": "bool",
+        "default": true
+      },
+      "audio_as_file": {
+        "description": "音频以文件发送",
+        "hint": "开启后音频以文件形式发送（避免语音消息时长限制）；关闭则尝试以语音消息发送。",
+        "type": "bool",
+        "default": false
+      },
+      "live_photo_mode": {
+        "description": "实况图发送方式",
+        "hint": "实况图（Live Photo）包含一张封面图和一个动态视频：选择发送视频、图片或两者都发送。",
+        "type": "string",
+        "options": [
+          "发送视频",
+          "发送图片",
+          "都发送"
+        ],
+        "default": "发送视频"
+      },
+      "max_videos": {
+        "description": "最多发送视频数",
+        "hint": "多视频/合集作品最多发送的视频数量。",
+        "type": "int",
+        "slider": {
+          "min": 1,
+          "max": 20,
+          "step": 1
+        },
+        "default": 5
+      },
+      "max_images": {
+        "description": "最多发送图片数",
+        "hint": "图集最多发送的图片数量。",
+        "type": "int",
+        "slider": {
+          "min": 1,
+          "max": 99,
+          "step": 1
+        },
+        "default": 18
+      },
+      "album_forward_mode": {
+        "description": "多图图集聊天记录转发",
+        "hint": "小红书、B站动态、微博等图集帖子可像 QQ 聊天记录一样以合并转发（Nodes）样式发送：每条图片是一条转发消息，自动带上作者/文案摘要。「多图图集」：2 张及以上图片时合并转发；「所有图集」：单张图片也合并转发；「关闭」：逐张普通发送。仅 aiocqhttp / OneBot v11 适配器生效，其他适配器与发送失败时自动回退逐张发送；已开启「合并转发发送」时由该开关统一处理。",
+        "type": "string",
+        "options": [
+          "多图图集（≥2 张）",
+          "所有图集（含单图）",
+          "关闭"
+        ],
+        "default": "多图图集（≥2 张）"
+      },
+      "quote_reply_mode": {
+        "description": "解析结果引用原消息",
+        "hint": "解析发出的消息（摘要/信息卡/封面/拼接图/聊天记录转发）以引用回复形式发送，直接引用用户发来的链接消息。「仅首条」：只引用第一条发出的消息；「全部消息」：每条发送消息都引用；「关闭」：不引用。OneBot / Telegram 等支持 Reply 组件的适配器生效，不支持时自动忽略。",
+        "type": "string",
+        "options": [
+          "关闭",
+          "仅首条",
+          "全部消息"
+        ],
+        "default": "仅首条"
+      },
+      "image_stitch_mode": {
+        "description": "图集智能拼接",
+        "hint": "把多图图集（小红书、微博九宫格、B站动态等纯图片帖子）拼接成一张长图/宫格发送，适合无法合并转发的适配器（如 QQ 官方机器人）。「智能」仅对非 OneBot（aiocqhttp）适配器生效；「始终拼接」在任何适配器都拼接（优先于合并转发/逐张发送）；拼接失败自动回退逐张发送。拼接图会按平台自动套用主题背景（小红书暖粉、抖音暗夜、B站粉蓝、微博橙等），并附带平台徽章、作者与标题。",
+        "type": "string",
+        "options": [
+          "关闭",
+          "智能（不支持的适配器）",
+          "始终拼接"
+        ],
+        "default": "智能（不支持的适配器）"
+      },
+      "image_stitch_layout": {
+        "description": "图集拼接布局",
+        "hint": "智能：1–3 张纵向长图，4 张两列宫格，5 张及以上三列宫格；纵向长图：全部上下拼接；宫格：2–3 列网格。",
+        "type": "string",
+        "options": [
+          "智能",
+          "纵向长图",
+          "宫格"
+        ],
+        "default": "智能"
+      },
+      "image_stitch_width": {
+        "description": "拼接输出宽度（像素）",
+        "hint": "拼接长图/宫格的目标宽度，范围 480–2400，默认 1080。",
+        "type": "int",
+        "slider": {
+          "min": 480,
+          "max": 2400,
+          "step": 60
+        },
+        "default": 1080
+      },
+      "download_media": {
+        "description": "下载媒体后发送",
+        "hint": "推荐开启：先下载到本地再发送，兼容需要特定请求头的 CDN，避免平台直链失效或防盗链。关闭后直接发送媒体直链。",
+        "type": "bool",
+        "default": true
+      },
+      "download_fallback_url": {
+        "description": "下载失败时回退直链",
+        "hint": "媒体下载失败时，尝试改用直链发送对应媒体。",
+        "type": "bool",
+        "default": true
+      },
+      "download_concurrency": {
+        "description": "媒体下载并发数",
+        "hint": "同时下载的媒体数量，默认 8；图集较多时可调大（最高 16），带宽较小或平台限流时可调低。",
+        "type": "int",
+        "slider": {
+          "min": 1,
+          "max": 16,
+          "step": 1
+        },
+        "default": 8
+      },
+      "image_as_file_threshold_mb": {
+        "description": "超大图片转文件发送（MB）",
+        "hint": "下载后的图片超过该大小时改用文件形式发送，避免图片发送失败；0 表示始终按图片发送。",
+        "type": "int",
+        "slider": {
+          "min": 0,
+          "max": 50,
+          "step": 1
+        },
+        "default": 0
+      },
+      "video_max_size_mb": {
+        "description": "视频大小上限（MB）",
+        "hint": "超过该大小的视频会被跳过。",
+        "type": "int",
+        "slider": {
+          "min": 5,
+          "max": 1024,
+          "step": 5
+        },
+        "default": 100
+      },
+      "image_max_size_mb": {
+        "description": "图片大小上限（MB）",
+        "hint": "超过该大小的图片会被跳过。",
+        "type": "int",
+        "slider": {
+          "min": 1,
+          "max": 100,
+          "step": 1
+        },
+        "default": 20
+      },
+      "audio_max_size_mb": {
+        "description": "音频大小上限（MB）",
+        "hint": "超过该大小的音频会被跳过。",
+        "type": "int",
+        "slider": {
+          "min": 1,
+          "max": 500,
+          "step": 5
+        },
+        "default": 50
+      },
+      "download_timeout": {
+        "description": "下载读取超时（秒）",
+        "hint": "下载媒体时单次读取等待的最长时间。",
+        "type": "int",
+        "slider": {
+          "min": 10,
+          "max": 600,
+          "step": 10
+        },
+        "default": 60
+      },
+      "download_retries": {
+        "description": "下载重试次数",
+        "hint": "下载失败后的重试次数（4xx 客户端错误不重试）。",
+        "type": "int",
+        "slider": {
+          "min": 0,
+          "max": 5,
+          "step": 1
+        },
+        "default": 2
+      },
+      "merge_send": {
+        "description": "合并转发发送",
+        "hint": "仅在 aiocqhttp（OneBot v11）平台生效：将摘要和所有媒体合并为一条合并转发消息发送（媒体较多时可能较慢）。",
+        "type": "bool",
+        "default": false
+      },
+      "merge_as_sender": {
+        "description": "合并转发显示为原发送者",
+        "hint": "开启后合并转发节点的发送人显示为发链接的用户，关闭则显示为机器人。仅合并转发开启时生效。",
+        "type": "bool",
+        "default": false
+      },
+      "show_download_fail_tip": {
+        "description": "显示下载失败提示",
+        "hint": "有媒体下载失败或被跳过时，在消息末尾提示用户。",
+        "type": "bool",
+        "default": true
+      },
+      "error_notify_mode": {
+        "description": "解析失败反馈",
+        "hint": "自动解析时解析失败的反馈方式：静默仅记录日志；脱敏发送通用原因；报错发送完整错误信息（含错误码）。手动命令「解析」始终返回原因。",
+        "type": "string",
+        "options": [
+          "静默",
+          "脱敏",
+          "报错"
+        ],
+        "default": "脱敏"
+      }
+    }
+  }
+}

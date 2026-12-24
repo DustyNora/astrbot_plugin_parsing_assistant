@@ -1,0 +1,1 @@
+"""Core modules of the Parsing Assistant plugin."""
