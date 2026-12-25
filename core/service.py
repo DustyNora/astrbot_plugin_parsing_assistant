@@ -69,6 +69,9 @@ FRIENDLY_ERRORS = {
 class ParserService:
     """Coordinate the API client, debounce cache and message sender."""
 
+    _PROCESSED_MESSAGE_TTL = 24 * 3600
+    _MAX_PROCESSED_MESSAGES = 4096
+
     def __init__(
         self,
         settings: PluginSettings,
@@ -87,6 +90,8 @@ class ParserService:
         self._debounce_sequence = 0
         # 每个防抖窗口只提示一次，避免重复发送同一条链接时刷屏。
         self._debounce_notified: "OrderedDict[str, float]" = OrderedDict()
+        # 已自动解析过的源消息 ID，用于忽略“引用已解析消息”产生的重复解析。
+        self._processed_messages: "OrderedDict[str, float]" = OrderedDict()
         self._parse_locks: "OrderedDict[str, asyncio.Lock]" = OrderedDict()
         self._lock = asyncio.Lock()
 
@@ -148,6 +153,17 @@ class ParserService:
             await self._prune_locked(now)
             expiry = self._debounce.get(key)
             if expiry and expiry > now:
+                # 同一链接的重复消息持续刷新窗口，避免延迟到达的重复消息在窗口
+                # 结束后再次触发自动解析。
+                extended = now + interval
+                if extended > expiry:
+                    self._debounce[key] = extended
+                    self._debounce.move_to_end(key)
+                    self._debounce_sequence += 1
+                    heapq.heappush(
+                        self._debounce_heap,
+                        (extended, self._debounce_sequence, key),
+                    )
                 return False
             self._debounce[key] = now + interval
             self._debounce.move_to_end(key)
@@ -158,6 +174,24 @@ class ParserService:
                 (now + interval, self._debounce_sequence, key),
             )
             return True
+
+    async def renew(self, session_id: str, url: str) -> None:
+        """Refresh the debounce window after an automatic send completes."""
+        interval = self.settings.debounce_interval
+        if interval <= 0:
+            return
+        now = time.monotonic()
+        key = self._debounce_key(session_id, url)
+        async with self._lock:
+            await self._prune_locked(now)
+            expiry = max(self._debounce.get(key, 0.0), now + interval)
+            self._debounce[key] = expiry
+            self._debounce.move_to_end(key)
+            self._debounce_sequence += 1
+            heapq.heappush(
+                self._debounce_heap,
+                (expiry, self._debounce_sequence, key),
+            )
 
     async def release(self, session_id: str, url: str) -> None:
         """Release a reservation so the same URL can be retried immediately."""
@@ -205,6 +239,45 @@ class ParserService:
         self._debounce_heap.clear()
         self._debounce_notified.clear()
         self._debounce_sequence = 0
+
+    @staticmethod
+    def _message_key(session_id: str, message_id: str) -> str:
+        return f"{session_id}:{message_id}"
+
+    def mark_message_parsed(self, session_id: str, message_id: Any) -> None:
+        """Remember a source message whose link was already sent automatically."""
+        mid = str(message_id or "").strip()
+        if not session_id or not mid:
+            return
+        now = time.monotonic()
+        while self._processed_messages:
+            first_key, first_expiry = next(iter(self._processed_messages.items()))
+            if first_expiry > now:
+                break
+            self._processed_messages.pop(first_key, None)
+        key = self._message_key(session_id, mid)
+        self._processed_messages[key] = now + self._PROCESSED_MESSAGE_TTL
+        self._processed_messages.move_to_end(key)
+        while len(self._processed_messages) > self._MAX_PROCESSED_MESSAGES:
+            self._processed_messages.popitem(last=False)
+
+    def was_message_parsed(self, session_id: str, message_id: Any) -> bool:
+        """True when the source message was already auto-parsed recently."""
+        mid = str(message_id or "").strip()
+        if not session_id or not mid:
+            return False
+        key = self._message_key(session_id, mid)
+        expiry = self._processed_messages.get(key)
+        if not expiry:
+            return False
+        if expiry <= time.monotonic():
+            self._processed_messages.pop(key, None)
+            return False
+        self._processed_messages.move_to_end(key)
+        return True
+
+    def clear_processed_messages(self) -> None:
+        self._processed_messages.clear()
 
     # endregion
 
@@ -435,6 +508,9 @@ class ParserService:
             return False
 
         self.stats.record_sent(delivered)
+        if not manual:
+            # 从发送完成时刻重新计时，覆盖解析/发送耗时与延迟到达的重复消息。
+            await self.renew(session_id, link)
         logger.info(
             "✅ 解析完成：平台=%s 标题=%s 视频=%d 图片=%d 音频=%s",
             media.platform or "未知",

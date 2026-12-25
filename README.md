@@ -2,7 +2,7 @@
 
 面向 AstrBot 的多平台媒体链接解析助手。自动识别聊天中的分享链接与分享卡片，将信息卡片、文案摘要、视频、图集、实况图、音频发送回会话；同时提供独立 WebUI，支持不安装 AstrBot 的本地一键部署。
 
-- 版本：`v0.1.0`
+- 版本：`v0.1.1`
 - 作者：DustyNora
 - 许可证：GNU Affero General Public License v3.0（AGPL-3.0）
 
@@ -23,7 +23,7 @@
 ## 环境要求
 
 - Python 3.10 及以上
-- AstrBot（使用插件模式时；本地独立部署无需安装）
+- AstrBot 4.16 及以上、5.0 以下（使用插件模式时；本地独立部署无需安装）
 - 依赖见 `requirements.txt`：`httpx`、`Pillow`、`yt-dlp`、`bcrypt`
 
 ## 安装插件

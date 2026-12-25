@@ -53,7 +53,7 @@ from .core.web_controller import WebController
 from .service_protocol import ParsingAssistantService
 
 PLUGIN_NAME = "astrbot_plugin_parsing_assistant"
-PLUGIN_VERSION = "0.1.0"
+PLUGIN_VERSION = "0.1.1"
 TASK_PREFIX = f"{PLUGIN_NAME}:"
 _COMMAND_TOKENS = {
     "解析",
@@ -256,6 +256,18 @@ class ParsingAssistantPlugin(Star):
                 data = seg.get("data") if isinstance(seg.get("data"), dict) else seg
                 urls.extend(extract_urls_from_json(data))
         return urls
+
+    @staticmethod
+    def _message_id(event: AstrMessageEvent) -> str:
+        message_obj = getattr(event, "message_obj", None)
+        message_id = getattr(message_obj, "message_id", None)
+        if message_id is None:
+            raw = getattr(event, "raw_message", None)
+            if isinstance(raw, dict):
+                message_id = raw.get("message_id")
+            elif raw is not None:
+                message_id = getattr(raw, "message_id", None)
+        return str(message_id or "").strip()
 
     @staticmethod
     def _to_int(value) -> int | None:
@@ -759,11 +771,28 @@ class ParsingAssistantPlugin(Star):
             return
 
         links = extract_urls(text)
+        quoted_sources: dict[str, set[str]] = {}
         chain = self._get_chain(event)
         card_payloads: list = []
+        self_id = str(event.get_self_id() or "").strip()
         for seg in chain:
             if s.enable_reply_parse and Reply is not None and isinstance(seg, Reply):
-                links.extend(self._urls_from_reply(seg))
+                reply_id = str(getattr(seg, "id", "") or "").strip()
+                reply_sender = str(getattr(seg, "sender_id", "") or "").strip()
+                if (self_id and reply_sender and reply_sender == self_id) or (
+                    reply_id and self.service.was_message_parsed(umo, reply_id)
+                ):
+                    logger.info(
+                        "⏭️ 跳过引用自已解析消息的链接：%s",
+                        reply_id or reply_sender or "未知消息",
+                    )
+                    self.stats.record_debounced()
+                    continue
+                reply_links = self._urls_from_reply(seg)
+                links.extend(reply_links)
+                if reply_id:
+                    for url in reply_links:
+                        quoted_sources.setdefault(url, set()).add(reply_id)
             if isinstance(seg, Json):
                 card_payloads.append(seg.data)
                 if s.enable_json_card:
@@ -801,16 +830,44 @@ class ParsingAssistantPlugin(Star):
 
         arbiter_ctx = self._build_arbiter_context(event)
         bot = getattr(event, "bot", None) if arbiter_ctx is not None else None
+        current_message_id = self._message_id(event)
         for link in links[: s.max_links_per_message]:
             if arbiter_ctx is not None and bot is not None:
+                async def _run_link(
+                    target: str = link,
+                    ctx: ArbiterContext = arbiter_ctx,
+                    bot_obj=bot,
+                ) -> None:
+                    ok = await self._handle_link_auto(event, target, ctx, bot_obj)
+                    if ok:
+                        self._remember_parsed_link(
+                            umo, target, current_message_id, quoted_sources
+                        )
+
                 task = asyncio.create_task(
-                    self._handle_link_auto(event, link, arbiter_ctx, bot),
+                    _run_link(),
                     name=f"{TASK_PREFIX}arbiter",
                 )
                 self._bg_tasks.add(task)
                 task.add_done_callback(self._bg_tasks.discard)
             else:
-                await self._handle_link_auto(event, link)
+                ok = await self._handle_link_auto(event, link)
+                if ok:
+                    self._remember_parsed_link(
+                        umo, link, current_message_id, quoted_sources
+                    )
+
+    def _remember_parsed_link(
+        self,
+        umo: str,
+        link: str,
+        message_id: str,
+        quoted_sources: dict[str, set[str]],
+    ) -> None:
+        if message_id:
+            self.service.mark_message_parsed(umo, message_id)
+        for reply_id in quoted_sources.get(link, ()):
+            self.service.mark_message_parsed(umo, reply_id)
 
     _BILI_CARD_HINTS = ("哔哩", "bilibili", "bili", "b23.tv", "b站")
 
