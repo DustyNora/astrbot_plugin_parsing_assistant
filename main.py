@@ -53,7 +53,7 @@ from .core.web_controller import WebController
 from .service_protocol import ParsingAssistantService
 
 PLUGIN_NAME = "astrbot_plugin_parsing_assistant"
-PLUGIN_VERSION = "0.1.0"
+PLUGIN_VERSION = "0.1.1"
 TASK_PREFIX = f"{PLUGIN_NAME}:"
 _COMMAND_TOKENS = {
     "解析",

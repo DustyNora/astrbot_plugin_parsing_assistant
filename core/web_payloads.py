@@ -10,7 +10,7 @@ from .links import GENERIC_PAGE_PLATFORMS, PLATFORM_DOMAINS, YTDLP_FALLBACK_PLAT
 
 PLUGIN_NAME = "astrbot_plugin_parsing_assistant"
 PLUGIN_TITLE = "Astrbot Plugin Parsing Assistant"
-PLUGIN_VERSION = "0.1.0"
+PLUGIN_VERSION = "0.1.1"
 PLUGIN_AUTHOR = "DustyNora"
 
 ASTRBOT_CONFIG_NOTICE = (
