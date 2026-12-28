@@ -116,7 +116,8 @@ class ParserService:
     # region debounce ---------------------------------------------------
     @staticmethod
     def _debounce_key(session_id: str, url: str) -> str:
-        digest = hashlib.md5(url.encode("utf-8", "ignore")).hexdigest()[:16]
+        normalized = ResultCache._key(url)
+        digest = hashlib.md5(normalized.encode("utf-8", "ignore")).hexdigest()[:16]
         return f"{session_id}:{digest}"
 
     def _compact_debounce_heap_locked(self) -> None:
@@ -241,13 +242,15 @@ class ParserService:
         self._debounce_sequence = 0
 
     @staticmethod
-    def _message_key(session_id: str, message_id: str) -> str:
-        return f"{session_id}:{message_id}"
+    def _message_key(session_id: str, message_id: str, link: str) -> str:
+        normalized = ResultCache._key(link)
+        digest = hashlib.md5(normalized.encode("utf-8", "ignore")).hexdigest()[:16]
+        return f"{session_id}:{message_id}:{digest}"
 
-    def mark_message_parsed(self, session_id: str, message_id: Any) -> None:
-        """Remember a source message whose link was already sent automatically."""
+    def mark_message_parsed(self, session_id: str, message_id: Any, link: str) -> None:
+        """Remember that one link in a source message was sent automatically."""
         mid = str(message_id or "").strip()
-        if not session_id or not mid:
+        if not session_id or not mid or not str(link or "").strip():
             return
         now = time.monotonic()
         while self._processed_messages:
@@ -255,25 +258,24 @@ class ParserService:
             if first_expiry > now:
                 break
             self._processed_messages.pop(first_key, None)
-        key = self._message_key(session_id, mid)
+        key = self._message_key(session_id, mid, link)
         self._processed_messages[key] = now + self._PROCESSED_MESSAGE_TTL
         self._processed_messages.move_to_end(key)
         while len(self._processed_messages) > self._MAX_PROCESSED_MESSAGES:
             self._processed_messages.popitem(last=False)
 
-    def was_message_parsed(self, session_id: str, message_id: Any) -> bool:
-        """True when the source message was already auto-parsed recently."""
+    def was_message_parsed(self, session_id: str, message_id: Any, link: str) -> bool:
+        """True when this link in the source message was already auto-parsed."""
         mid = str(message_id or "").strip()
-        if not session_id or not mid:
+        if not session_id or not mid or not str(link or "").strip():
             return False
-        key = self._message_key(session_id, mid)
+        key = self._message_key(session_id, mid, link)
         expiry = self._processed_messages.get(key)
         if not expiry:
             return False
         if expiry <= time.monotonic():
             self._processed_messages.pop(key, None)
             return False
-        self._processed_messages.move_to_end(key)
         return True
 
     def clear_processed_messages(self) -> None:
@@ -354,6 +356,7 @@ class ParserService:
         *,
         manual: bool = False,
         notify: bool = True,
+        on_delivered: Any | None = None,
     ) -> bool:
         """Parse one link and deliver the result.
 
@@ -509,6 +512,11 @@ class ParserService:
 
         self.stats.record_sent(delivered)
         if not manual:
+            if callable(on_delivered):
+                try:
+                    on_delivered()
+                except Exception as exc:
+                    logger.debug("记录已解析消息失败：%s", exc)
             # 从发送完成时刻重新计时，覆盖解析/发送耗时与延迟到达的重复消息。
             await self.renew(session_id, link)
         logger.info(
