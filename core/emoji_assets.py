@@ -38,6 +38,7 @@ from astrbot.api import logger
 from .emoji_compat import (
     APPLE_EMOJI_TOKEN_PREFIX,
     XHS_EMOJI_IMAGES,
+    apple_emoji_index,
     apple_emoji_url,
     bilibili_bundled_file,
     collect_apple_emoji_tokens,
@@ -72,16 +73,27 @@ _BUNDLED_XHS_DIR = (
 _BUNDLED_TIEBA_DIR = (
     Path(__file__).resolve().parent.parent / "assets" / "tieba_emoji"
 )
+_BUNDLED_APPLE_DIR = (
+    Path(__file__).resolve().parent.parent / "assets" / "apple_emoji"
+)
 
 
 def bundled_emoji_path(token: str) -> Path | None:
-    """Local PNG shipped with the plugin for a bundled platform emoji token.
+    """Local PNG/WebP shipped with the plugin for an emoji token.
 
-    ``[cool:流汗滑稽]`` resolves to ``assets/coolapk_emoji/流汗滑稽.png`` and
-    ``[bili:笑哭]`` resolves to ``assets/bilibili_emoji/bl_01.png`` so cards
-    draw official artwork offline (no CDN needed).
+    ``[cool:流汗滑稽]`` resolves to ``assets/coolapk_emoji/流汗滑稽.png``,
+    ``[bili:笑哭]`` to ``assets/bilibili_emoji/bl_01.png`` and bundled
+    ``apple:`` tokens to ``assets/apple_emoji/<stem>.png`` so cards draw
+    emoji offline without depending on an external image CDN.
     """
     value = str(token or "")
+    if value.startswith(APPLE_EMOJI_TOKEN_PREFIX):
+        key = value[len(APPLE_EMOJI_TOKEN_PREFIX):]
+        stem = apple_emoji_index().get(key)
+        if stem and "/" not in stem and "\\" not in stem and ".." not in stem:
+            path = _BUNDLED_APPLE_DIR / f"{stem}.png"
+            return path if path.is_file() else None
+        return None
     if value.startswith("[cool:") and value.endswith("]"):
         name = value[len("[cool:"):-1]
         if not name or any(ch in name for ch in "/\\") or ".." in name:

@@ -12,7 +12,7 @@ from astrbot.api import logger
 from .config import normalize_base_url
 from .models import ParsedMedia, normalize_media
 
-USER_AGENT = "AstrBot-ParsingAssistant/0.1.2"
+USER_AGENT = "AstrBot-ParsingAssistant/0.1.3"
 
 
 class ParserAPIError(Exception):
